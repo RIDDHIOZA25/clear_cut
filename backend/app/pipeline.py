@@ -2,7 +2,6 @@ import os
 from typing import Dict, Any, List
 
 from moviepy import VideoFileClip, AudioFileClip
-from moviepy.video.fx import speedx
 
 from .providers.asr import transcribe_with_timestamps
 from .providers.llm import clean_and_compress_script
@@ -70,7 +69,9 @@ def _render_final_video(
         original_duration = clip.duration
         speed_factor = max(original_duration / float(target_seconds), 0.1)
 
-        sped_clip = clip.fx(speedx, speed_factor)
+        # Change speed by remapping time using fl_time
+        # t -> t * speed_factor speeds up the video
+        sped_clip = clip.fl_time(lambda t: t * speed_factor).with_duration(original_duration / speed_factor)
 
         # Ensure final length is exactly target_seconds by trimming if needed
         trimmed = sped_clip.subclip(0, min(target_seconds, sped_clip.duration))
